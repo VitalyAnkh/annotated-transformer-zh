@@ -1153,7 +1153,7 @@ body {
 <li class="toc-item toc-level-2"><a class="toc-link" href="#逐位置前馈网络"><span>逐位置前馈网络</span></a></li>
 <li class="toc-item toc-level-4"><a class="toc-link" href="#深入解析为什么注意力层后面还要接一个前馈网络"><span class="toc-sec-mark" aria-hidden="true">§</span><span>为什么注意力层后面还要接一个前馈网络？</span></a></li>
 <li class="toc-item toc-level-2"><a class="toc-link" href="#词嵌入与-softmax"><span>词嵌入与 Softmax</span></a></li>
-<li class="toc-item toc-level-4"><a class="toc-link" href="#深入解析三处权重共享的适用条件与sqrtd_textmodel缩放的来由"><span class="toc-sec-mark" aria-hidden="true">§</span><span>三处权重共享的适用条件与\sqrt{d_{\text{model}}}缩放的来由</span></a></li>
+<li class="toc-item toc-level-4"><a class="toc-link" href="#深入解析三处权重共享的适用条件与词向量缩放的来由"><span class="toc-sec-mark" aria-hidden="true">§</span><span>三处权重共享的适用条件与词向量缩放的来由</span></a></li>
 <li class="toc-item toc-level-2"><a class="toc-link" href="#位置编码"><span>位置编码</span></a></li>
 <li class="toc-item toc-level-4"><a class="toc-link" href="#深入解析自注意力的顺序无关性register_buffer与可学习位置编码"><span class="toc-sec-mark" aria-hidden="true">§</span><span>自注意力的顺序无关性、register_buffer与可学习位置编码</span></a></li>
 <li class="toc-item toc-level-2"><a class="toc-link" href="#完整模型"><span>完整模型</span></a></li>
@@ -1942,7 +1942,7 @@ token 的概率。在本模型中，源语言与目标语言两个 embedding 层
         <span class="c1"># 查表后乘上 sqrt(d_model)，把词向量幅度放大到与位置编码同一量级</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">lut</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">d_model</span><span class="p">)</span></code></pre></div>
 
-<div class="md-cell"><section class="deep-dive-card"><h4 id="深入解析三处权重共享的适用条件与sqrtd_textmodel缩放的来由"><span aria-hidden="true" class="excursus-mark">§</span>深入解析：三处权重共享的适用条件与 <span class="math-inline">\sqrt{d_{\text{model}}}</span> 缩放的来由<a aria-label="定位到 深入解析：三处权重共享的适用条件与\sqrt{d_{\text{model}}}缩放的来由" class="heading-anchor" href="#深入解析三处权重共享的适用条件与sqrtd_textmodel缩放的来由">#</a></h4>
+<div class="md-cell"><section class="deep-dive-card"><h4 id="深入解析三处权重共享的适用条件与词向量缩放的来由"><span aria-hidden="true" class="excursus-mark">§</span>深入解析：三处权重共享的适用条件与词向量缩放的来由<a aria-label="定位到 深入解析：三处权重共享的适用条件与词向量缩放的来由" class="heading-anchor" href="#深入解析三处权重共享的适用条件与词向量缩放的来由">#</a></h4>
 <p>编码器和解码器主干接收的都是连续向量序列——如果输入本身已经是向量（比如音频特征或图像块），直接送进去就行；
 处理文本时，才需要先用 embedding 层把离散的 token（词元）ID 查表转成向量。原论文第 3.4
 节提到了两处权重共享，写代码时需要搞清楚它们的前提和影响：</p>

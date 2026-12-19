@@ -850,7 +850,7 @@ class Embeddings(nn.Module):
 
 
 # %% [markdown] id="pitau_embeddings_deep_dive"
-# #### 深入解析：三处权重共享的适用条件与 $\sqrt{d_{\text{model}}}$ 缩放的来由
+# #### 深入解析：三处权重共享的适用条件与词向量缩放的来由
 #
 # 编码器和解码器主干接收的都是连续向量序列——如果输入本身已经是向量（比如音频特征或图像块），直接送进去就行；
 # 处理文本时，才需要先用 embedding 层把离散的 token（词元）ID 查表转成向量。原论文第 3.4
