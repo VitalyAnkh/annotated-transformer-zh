@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Build static interactive website from AnnotatedTransformer.ipynb.
+"""Build classical scholarly monograph static website from AnnotatedTransformer.ipynb.
 
 Features:
-- Converts an executed Jupyter Notebook into a responsive static HTML site
-  with sticky/drawer Table of Contents, KaTeX math rendering, Pygments code
-  highlighting, and live interactive Vega-Lite / Altair charts.
-- Syncs local `images/` into `<output_dir>/images/` while preserving `CNAME`.
+- Converts an executed Jupyter Notebook into a classical Tufte / bookish HTML
+  monograph (#fffff8 ivory paper, self-hosted ET Book + Noto Serif SC Songti +
+  LXGW WenKai Kaiti annotations, Harvard Crimson accents).
+- Coalesces consecutive `stream` / `text/plain` outputs within each code cell
+  into a single unified light-paper output block.
+- Syncs `web_template/fonts/` -> `<output_dir>/fonts/` and `images/` ->
+  `<output_dir>/images/` while preserving `CNAME`.
 - Dual image path support:
   - HTML output (`docs/index.html`) uses local relative `images/...` paths.
   - Notebook post-processing rewrites Markdown/HTML image paths in
@@ -54,13 +57,11 @@ VEGALITE_MIME_RE = re.compile(
 
 def rewrite_md_images_for_colab(md_text: str) -> str:
     """Rewrite relative `images/...` references in Markdown/HTML for Colab."""
-    # Markdown image syntax: ![alt](images/foo.png) or ![alt](./images/foo.png)
     md_text = re.sub(
         r"(!\[[^\]]*\]\()(?:\./)?images/([^)\s]+)",
         lambda m: f"{m.group(1)}{RAW_IMAGES_BASE}{m.group(2)}",
         md_text,
     )
-    # HTML <img ... src="images/foo.png">
     md_text = re.sub(
         r'(<img\b[^>]*?\bsrc=["\'])(?:\./)?images/([^"\']+["\'])',
         lambda m: f"{m.group(1)}{RAW_IMAGES_BASE}{m.group(2)}",
@@ -226,12 +227,33 @@ def render_markdown_with_math(md_text: str, md_parser: Any) -> str:
 
     # 4. Restore code blocks & inline code before Markdown parsing
     for idx, original_code in enumerate(code_store):
-        # Restore fenced code blocks properly if group(1) was included
         cleaned_code = original_code.lstrip("\n")
         protected = protected.replace(f"ZXCODETOKEN{idx}XZ", cleaned_code)
 
     # 5. Parse Markdown -> HTML
     rendered_html = md_parser(protected)
+
+    # 5b. Fix CommonMark CJK flanking-delimiter edge case (e.g. `**术语（Term）**结构`)
+    # while leaving `<pre>...</pre>` and `<code>...</code>` untouched.
+    html_code_store: list[str] = []
+
+    def stash_html_code(match: re.Match[str]) -> str:
+        idx = len(html_code_store)
+        html_code_store.append(match.group(0))
+        return f"ZXHTMLCODE{idx}XZ"
+
+    rendered_html = re.sub(
+        r"<pre[\s\S]*?</pre>|<code[\s\S]*?</code>",
+        stash_html_code,
+        rendered_html,
+    )
+    rendered_html = re.sub(
+        r"\*\*(?!\s)([^\n*]+?)(?<!\s)\*\*",
+        r"<strong>\1</strong>",
+        rendered_html,
+    )
+    for idx, snippet in enumerate(html_code_store):
+        rendered_html = rendered_html.replace(f"ZXHTMLCODE{idx}XZ", snippet)
 
     # 6. Highlight fenced code blocks inside Markdown if any
     def highlight_md_pre(match: re.Match[str]) -> str:
@@ -285,7 +307,6 @@ def strip_hero_header_from_first_cell(md_text: str) -> tuple[str | None, str]:
             start_i, end_i = h1_md.start(), h1_md.end()
             md_text = md_text[:start_i] + md_text[end_i:]
 
-    # Strip <center><p><a href="https://arxiv.org/abs/1706.03762">...</a></p></center>
     md_text = re.sub(
         r"<center>\s*<p>\s*<a[^>]*1706\.03762[^>]*>[\s\S]*?</a>\s*</p>\s*</center>",
         "",
@@ -302,7 +323,6 @@ def extract_vegalite_spec_from_html(raw_html: str) -> dict[str, Any] | None:
         return None
 
     decoder = json.JSONDecoder()
-    # Altair standard IIFE pattern: })(SPEC_JSON, EMBED_OPT);
     marker_match = re.search(r"\}\)\s*\(\s*\{", raw_html)
     if marker_match:
         brace_idx = raw_html.find("{", marker_match.start() + 2)
@@ -310,13 +330,15 @@ def extract_vegalite_spec_from_html(raw_html: str) -> dict[str, Any] | None:
             try:
                 spec, _ = decoder.raw_decode(raw_html, brace_idx)
                 if isinstance(spec, dict) and (
-                    "$schema" in spec or "mark" in spec or "hconcat" in spec or "layer" in spec
+                    "$schema" in spec
+                    or "mark" in spec
+                    or "hconcat" in spec
+                    or "layer" in spec
                 ):
                     return spec
             except json.JSONDecodeError:
                 pass
 
-    # Fallback: vegaEmbed(el, SPEC_JSON, ...)
     embed_match = re.search(r"vegaEmbed\s*\([^,]+,\s*\{", raw_html)
     if embed_match:
         brace_idx = raw_html.rfind("{", embed_match.start(), embed_match.end())
@@ -361,7 +383,7 @@ def postprocess_markdown_cell_html(
     slug_seen: dict[str, int],
     toc_entries: list[dict[str, Any]],
 ) -> str:
-    """Enhance headings, deep-dive sections, blockquotes, figures, and tables."""
+    """Enhance headings, classical excursus sections, blockquotes, figures, and tables."""
     soup = BeautifulSoup(cell_html, "html.parser")
 
     # 1. Detect inline TOC cell (<h3>目录</h3> or <h3> Table of Contents </h3> + <ul>)
@@ -369,13 +391,12 @@ def postprocess_markdown_cell_html(
     if first_h3 and soup.find("ul"):
         h3_text = first_h3.get_text(" ", strip=True).lower()
         if "目录" in h3_text or "table of contents" in h3_text:
-            details_html = (
+            return (
                 '<details class="inline-toc-card">'
                 "<summary><span>展开文章章节目录</span></summary>"
                 f'<div class="inline-toc-body">{cell_html}</div>'
                 "</details>"
             )
-            return details_html
 
     # 2. Wrap tables for responsive horizontal scrolling
     for table in soup.find_all("table"):
@@ -386,7 +407,7 @@ def postprocess_markdown_cell_html(
             wrapper = soup.new_tag("div", attrs={"class": "table-wrapper"})
             table.wrap(wrapper)
 
-    # 3. Classify blockquotes (Harvard NLP annotation vs deep-dive)
+    # 3. Classify blockquotes (Harvard NLP Kaiti commentary vs deep-dive)
     for bq in soup.find_all("blockquote"):
         bq_text = bq.get_text(" ", strip=True)
         existing_classes = list(bq.get("class") or [])
@@ -396,7 +417,7 @@ def postprocess_markdown_cell_html(
             existing_classes.append("blockquote-annotation")
         bq["class"] = existing_classes
 
-    # 4. Upgrade standalone images into <figure class="article-figure"> with captions
+    # 4. Upgrade standalone images into <figure class="article-figure"> with Kaiti captions
     for img in list(soup.find_all("img")):
         img["loading"] = "lazy"
         alt_text = (img.get("alt") or "").strip()
@@ -427,11 +448,13 @@ def postprocess_markdown_cell_html(
         heading_id = heading.get("id") or gfm_slugify(plain_title, slug_seen)
         heading["id"] = heading_id
 
-        # Build clean inner HTML for TOC (keep math/code spans, omit anchor)
         is_deep_dive = plain_title.startswith("深入解析")
         display_label = plain_title
         if is_deep_dive:
-            display_label = re.sub(r"^深入解析[：:\s]*", "", plain_title).strip() or plain_title
+            display_label = (
+                re.sub(r"^深入解析[：:\s]*", "", plain_title).strip()
+                or plain_title
+            )
 
         toc_entries.append(
             {
@@ -453,7 +476,7 @@ def postprocess_markdown_cell_html(
         anchor.string = "#"
         heading.append(anchor)
 
-    # 6. Wrap `<h4>深入解析：...</h4>` and its following sibling blocks in a deep-dive card
+    # 6. Wrap `<h4>深入解析：...</h4>` and its following siblings in a classical Excursus block
     top_children = list(soup.contents)
     idx = 0
     while idx < len(top_children):
@@ -463,20 +486,26 @@ def postprocess_markdown_cell_html(
             and node.name == "h4"
             and node.get_text("", strip=True).startswith("深入解析")
         ):
-            card = soup.new_tag("section", attrs={"class": "deep-dive-card"})
-            header_div = soup.new_tag("div", attrs={"class": "deep-dive-header"})
-            badge = soup.new_tag("span", attrs={"class": "deep-dive-badge"})
-            badge.string = "pi-tau 深入解析"
-            header_div.append(badge)
-            card.append(header_div)
+            sec_mark = soup.new_tag(
+                "span",
+                attrs={"class": "excursus-mark", "aria-hidden": "true"},
+            )
+            sec_mark.string = "§"
+            node.insert(0, sec_mark)
 
+            card = soup.new_tag("section", attrs={"class": "deep-dive-card"})
             node.insert_before(card)
             card.append(node.extract())
 
             j = idx + 1
             while j < len(top_children):
                 nxt = top_children[j]
-                if isinstance(nxt, Tag) and nxt.name in ("h1", "h2", "h3", "h4"):
+                if isinstance(nxt, Tag) and nxt.name in (
+                    "h1",
+                    "h2",
+                    "h3",
+                    "h4",
+                ):
                     break
                 card.append(nxt.extract())
                 j += 1
@@ -492,8 +521,44 @@ def render_cell_outputs(
     chart_counter: list[int],
     md_parser: Any,
 ) -> str:
-    """Render code cell outputs (streams, interactive Vega-Lite charts, HTML, plain text)."""
+    """Render code cell outputs, coalescing consecutive stream / plain-text outputs."""
     rendered_parts: list[str] = []
+    pending_text_chunks: list[str] = []
+    pending_stderr_chunks: list[str] = []
+
+    def flush_pending_text() -> None:
+        if not pending_text_chunks:
+            return
+        merged = "".join(pending_text_chunks)
+        pending_text_chunks.clear()
+        cleaned = clean_stream_text(merged).strip("\n")
+        if not cleaned.strip():
+            return
+        rendered_parts.append(
+            '<div class="output-text-block">'
+            '<div class="output-label">运行结果</div>'
+            f'<pre class="cell-output-stdout"><code>{html.escape(cleaned)}</code></pre>'
+            "</div>"
+        )
+
+    def flush_pending_stderr() -> None:
+        if not pending_stderr_chunks:
+            return
+        merged = "".join(pending_stderr_chunks)
+        pending_stderr_chunks.clear()
+        cleaned = clean_stream_text(merged).strip("\n")
+        if not cleaned.strip():
+            return
+        rendered_parts.append(
+            '<div class="output-text-block">'
+            '<div class="output-label">提示信息</div>'
+            f'<pre class="cell-output-stderr"><code>{html.escape(cleaned)}</code></pre>'
+            "</div>"
+        )
+
+    def flush_all_pending() -> None:
+        flush_pending_text()
+        flush_pending_stderr()
 
     for out in outputs:
         out_type = out.get("output_type", "")
@@ -505,21 +570,12 @@ def render_cell_outputs(
                 if isinstance(out.get("text"), list)
                 else str(out.get("text", ""))
             )
-            cleaned = clean_stream_text(raw_text).strip("\n")
-            if not cleaned.strip():
-                continue
-            css_cls = (
-                "cell-output-stderr"
-                if stream_name == "stderr"
-                else "cell-output-stdout"
-            )
-            label = "提示信息" if stream_name == "stderr" else "运行输出"
-            rendered_parts.append(
-                '<div class="output-stream-block">'
-                f'<div class="output-label">{label}</div>'
-                f'<pre class="{css_cls}"><code>{html.escape(cleaned)}</code></pre>'
-                "</div>"
-            )
+            if stream_name == "stderr":
+                flush_pending_text()
+                pending_stderr_chunks.append(raw_text)
+            else:
+                flush_pending_stderr()
+                pending_text_chunks.append(raw_text)
 
         elif out_type in ("execute_result", "display_data"):
             data = out.get("data", {})
@@ -529,6 +585,7 @@ def render_cell_outputs(
             # Priority 1: Interactive Vega-Lite / Altair chart
             vl_spec = extract_vegalite_spec(data)
             if vl_spec is not None:
+                flush_all_pending()
                 chart_idx = chart_counter[0]
                 chart_counter[0] += 1
                 spec_id = f"vl-spec-{chart_idx}"
@@ -553,6 +610,7 @@ def render_cell_outputs(
                     else str(data["text/html"])
                 )
                 if raw_html.strip():
+                    flush_all_pending()
                     rendered_parts.append(
                         f'<div class="cell-output-html">{raw_html}</div>'
                     )
@@ -560,6 +618,7 @@ def render_cell_outputs(
 
             # Priority 3: SVG / PNG / JPEG image output
             if "image/svg+xml" in data:
+                flush_all_pending()
                 svg = (
                     "".join(data["image/svg+xml"])
                     if isinstance(data["image/svg+xml"], list)
@@ -571,6 +630,7 @@ def render_cell_outputs(
                 continue
 
             if "image/png" in data:
+                flush_all_pending()
                 b64 = (
                     "".join(data["image/png"])
                     if isinstance(data["image/png"], list)
@@ -584,6 +644,7 @@ def render_cell_outputs(
                 continue
 
             if "image/jpeg" in data:
+                flush_all_pending()
                 b64 = (
                     "".join(data["image/jpeg"])
                     if isinstance(data["image/jpeg"], list)
@@ -598,6 +659,7 @@ def render_cell_outputs(
 
             # Priority 4: Markdown output
             if "text/markdown" in data:
+                flush_all_pending()
                 md_out = (
                     "".join(data["text/markdown"])
                     if isinstance(data["text/markdown"], list)
@@ -609,32 +671,37 @@ def render_cell_outputs(
                 )
                 continue
 
-            # Priority 5: Plain text execute_result
+            # Priority 5: Plain text execute_result (coalesced into unified output block)
             if "text/plain" in data:
                 plain = (
                     "".join(data["text/plain"])
                     if isinstance(data["text/plain"], list)
                     else str(data["text/plain"])
-                ).strip("\n")
+                )
                 if plain.strip():
-                    rendered_parts.append(
-                        '<div class="output-plain-block">'
-                        '<div class="output-label">返回值</div>'
-                        f'<pre class="cell-output-result"><code>{html.escape(plain)}</code></pre>'
-                        "</div>"
+                    flush_pending_stderr()
+                    if pending_text_chunks and not pending_text_chunks[
+                        -1
+                    ].endswith("\n"):
+                        pending_text_chunks.append("\n")
+                    pending_text_chunks.append(
+                        plain if plain.endswith("\n") else f"{plain}\n"
                     )
 
         elif out_type == "error":
+            flush_all_pending()
             tb = "\n".join(out.get("traceback", []))
             if not tb:
                 tb = f"{out.get('ename', 'Error')}: {out.get('evalue', '')}"
             tb_clean = clean_stream_text(tb).strip("\n")
             rendered_parts.append(
-                '<div class="output-stream-block">'
+                '<div class="output-text-block">'
                 '<div class="output-label">错误输出</div>'
                 f'<pre class="cell-output-error"><code>{html.escape(tb_clean)}</code></pre>'
                 "</div>"
             )
+
+    flush_all_pending()
 
     if not rendered_parts:
         return ""
@@ -642,42 +709,51 @@ def render_cell_outputs(
 
 
 def build_toc_html(toc_entries: list[dict[str, Any]]) -> str:
-    """Build sidebar Table of Contents list HTML from extracted headings."""
+    """Build sidebar Table of Contents list HTML with crimson § section marks."""
     if not toc_entries:
-        return '<p style="padding:0.5rem 0.75rem;color:#64748b;font-size:0.85rem;">暂无目录</p>'
+        return (
+            '<p style="padding:0.5rem 0.65rem;color:#706b61;font-size:0.85rem;">'
+            "暂无目录</p>"
+        )
 
     items: list[str] = ['<ul class="toc-list">']
     for entry in toc_entries:
         lvl = min(max(int(entry["level"]), 1), 4)
         hid = html.escape(entry["id"], quote=True)
         title = html.escape(entry["title"])
-        pill = (
-            '<span class="toc-pill-deep">深入</span>'
+        sec_mark = (
+            '<span class="toc-sec-mark" aria-hidden="true">§</span>'
             if entry.get("is_deep_dive")
             else ""
         )
         items.append(
             f'<li class="toc-item toc-level-{lvl}">'
-            f'<a class="toc-link" href="#{hid}">{pill}<span>{title}</span></a>'
+            f'<a class="toc-link" href="#{hid}">{sec_mark}<span>{title}</span></a>'
             "</li>"
         )
     items.append("</ul>")
     return "\n".join(items)
 
 
-def sync_images_preserving_cname(images_src: Path, output_dir: Path) -> None:
-    """Sync `images/` -> `<output_dir>/images/` without disturbing `CNAME`."""
+def sync_assets_preserving_cname(
+    images_src: Path,
+    fonts_src: Path,
+    output_dir: Path,
+    sync_images: bool = True,
+) -> None:
+    """Sync `fonts/` and `images/` into `<output_dir>/` without disturbing `CNAME`."""
     output_dir.mkdir(parents=True, exist_ok=True)
     cname_path = output_dir / "CNAME"
     existing_cname: str | None = None
     if cname_path.exists():
         existing_cname = cname_path.read_text(encoding="utf-8")
 
-    if images_src.is_dir():
-        dest_images = output_dir / "images"
-        shutil.copytree(images_src, dest_images, dirs_exist_ok=True)
+    if fonts_src.is_dir():
+        shutil.copytree(fonts_src, output_dir / "fonts", dirs_exist_ok=True)
 
-    # Restore or ensure CNAME if outputting to docs/
+    if sync_images and images_src.is_dir():
+        shutil.copytree(images_src, output_dir / "images", dirs_exist_ok=True)
+
     if existing_cname is not None:
         cname_path.write_text(existing_cname, encoding="utf-8")
     elif output_dir.resolve() == (REPO_ROOT / "docs").resolve():
@@ -691,7 +767,7 @@ def build_site(
     sync_images: bool = True,
     patch_colab_nb: bool = True,
 ) -> dict[str, int]:
-    """Convert executed Jupyter Notebook into complete static HTML page."""
+    """Convert executed Jupyter Notebook into classical scholarly HTML page."""
     with nb_path.open("r", encoding="utf-8") as f:
         nb = json.load(f)
 
@@ -742,10 +818,7 @@ def build_site(
             outputs_html = render_cell_outputs(outputs, chart_counter, md_parser)
             rendered_cells.append(
                 '<div class="code-cell-group">'
-                '<div class="code-toolbar">'
-                '<span class="code-lang-tag">Python</span>'
-                '<button type="button" class="copy-code-btn" data-label="复制代码">复制代码</button>'
-                "</div>"
+                '<button type="button" class="copy-code-btn" data-label="复制">复制</button>'
                 f'<pre class="code-pre highlight"><code>{highlighted}</code></pre>'
                 f"{outputs_html}"
                 "</div>"
@@ -773,9 +846,12 @@ def build_site(
     )
 
     output_dir = output_html_path.parent
-    output_dir.mkdir(parents=True, exist_ok=True)
-    if sync_images:
-        sync_images_preserving_cname(images_dir, output_dir)
+    sync_assets_preserving_cname(
+        images_src=images_dir,
+        fonts_src=TEMPLATE_DIR / "fonts",
+        output_dir=output_dir,
+        sync_images=sync_images,
+    )
 
     output_html_path.write_text(final_html, encoding="utf-8")
 
@@ -794,7 +870,7 @@ def build_site(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Build static interactive site from AnnotatedTransformer.ipynb"
+        description="Build classical monograph site from AnnotatedTransformer.ipynb"
     )
     parser.add_argument(
         "--notebook",
@@ -846,7 +922,8 @@ def main() -> None:
     if args.only_prepare_colab_nb:
         patched = patch_notebook_for_colab(nb_path)
         print(
-            f"[build_site] Patched {patched} Markdown cell(s) in {nb_path.name} for Google Colab."
+            f"[build_site] Patched {patched} Markdown cell(s) in "
+            f"{nb_path.name} for Google Colab."
         )
         return
 

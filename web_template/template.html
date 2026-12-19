@@ -6,11 +6,18 @@
   <title>{{PAGE_TITLE}}</title>
   <meta name="description" content="The Annotated Transformer 中文融合版：逐行实现 Attention Is All You Need，融合 Harvard NLP 代码批注与 pi-tau 数学推导，适配现代 PyTorch 2.x 与 Google Colab。" />
   <link rel="canonical" href="https://transformer.vitalyr.com/" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e293b'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='bold' fill='%23f97316' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fffff8' stroke='%238b1e24' stroke-width='2'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='bold' fill='%238b1e24' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E" />
   <meta property="og:title" content="{{PAGE_TITLE}}" />
   <meta property="og:description" content="逐行实现 Attention Is All You Need，融合 Harvard NLP 批注与 pi-tau 深度推导，支持在 Google Colab 中一键运行。" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="https://transformer.vitalyr.com/" />
+
+  <!-- Classical Typography: 思源宋体 (Noto Serif SC) + EB Garamond + 霞鹜文楷 (LXGW WenKai) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=Noto+Serif+SC:wght@400;600;700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" crossorigin="anonymous" />
 
   <!-- KaTeX Math Styles -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
@@ -20,12 +27,12 @@
   </style>
 </head>
 <body id="top">
-  <!-- Sticky Top Navigation Bar -->
+  <!-- Sticky Running Header on Ivory Paper -->
   <header class="site-navbar">
     <div class="navbar-inner">
       <div class="navbar-left">
         <button type="button" class="toc-toggle-btn" id="tocToggleBtn" aria-label="打开章节目录" aria-expanded="false" aria-controls="tocSidebar">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <line x1="3" y1="12" x2="15" y2="12"></line>
             <line x1="3" y1="18" x2="18" y2="18"></line>
@@ -34,22 +41,23 @@
         </button>
         <a href="#top" class="brand-link">
           <span class="brand-title">The Annotated Transformer</span>
-          <span class="brand-badge">中文融合版</span>
+          <span class="brand-sep" aria-hidden="true">·</span>
+          <span class="brand-edition">中文融合版</span>
         </a>
       </div>
 
       <div class="navbar-actions">
         <a class="btn btn-github" href="{{GITHUB_URL}}" target="_blank" rel="noopener noreferrer">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
           </svg>
           <span class="navbar-github-text">GitHub 仓库</span>
         </a>
 
         <a class="btn btn-colab" href="{{COLAB_URL}}" target="_blank" rel="noopener noreferrer">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M4.54 9.46a4.95 4.95 0 0 1 7 0l1.41 1.41-1.77 1.77-1.41-1.41a2.45 2.45 0 1 0 0 3.46l1.41-1.41 1.77 1.77-1.41 1.41a4.95 4.95 0 0 1-7-7Z" fill="#FDBA74"/>
-            <path d="M19.46 9.46a4.95 4.95 0 0 0-7 0l-1.41 1.41 1.77 1.77 1.41-1.41a2.45 2.45 0 1 1 0 3.46l-1.41-1.41-1.77 1.77 1.41 1.41a4.95 4.95 0 0 0 7-7Z" fill="#FFFFFF"/>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4.54 9.46a4.95 4.95 0 0 1 7 0l1.41 1.41-1.77 1.77-1.41-1.41a2.45 2.45 0 1 0 0 3.46l1.41-1.41 1.77 1.77-1.41 1.41a4.95 4.95 0 0 1-7-7Z" fill="currentColor" opacity="0.72"/>
+            <path d="M19.46 9.46a4.95 4.95 0 0 0-7 0l-1.41 1.41 1.77 1.77 1.41-1.41a2.45 2.45 0 1 1 0 3.46l-1.41-1.41-1.77 1.77 1.41 1.41a4.95 4.95 0 0 0 7-7Z" fill="currentColor"/>
           </svg>
           <span>在 Google Colab 中打开</span>
         </a>
@@ -57,15 +65,14 @@
     </div>
   </header>
 
-  <div class="reading-progress" id="readingProgress" aria-hidden="true"></div>
   <div class="toc-backdrop" id="tocBackdrop" aria-hidden="true"></div>
 
-  <!-- Main Two-Column Shell -->
+  <!-- Two-Column Monograph Shell Directly on #fffff8 Ivory Paper -->
   <div class="page-shell">
     <!-- Sticky / Drawer Table of Contents -->
     <aside class="toc-sidebar" id="tocSidebar" aria-label="章节目录">
       <div class="toc-header">
-        <h2 class="toc-title">章节目录</h2>
+        <h2 class="toc-title">目录</h2>
         <button type="button" class="toc-close-btn" id="tocCloseBtn" aria-label="关闭章节目录">&times;</button>
       </div>
       <nav class="toc-nav" id="tocNav">
@@ -73,10 +80,10 @@
       </nav>
     </aside>
 
-    <!-- Article Content -->
+    <!-- Main Monograph Article -->
     <main class="article-main">
       <header class="article-hero">
-        <div class="hero-eyebrow">Attention Is All You Need · 逐行代码实现与深度推导</div>
+        <p class="hero-overline">Attention Is All You Need · 逐行代码实现与数学推导</p>
         <h1 class="hero-title">{{HERO_TITLE}}</h1>
         <p class="hero-subtitle">
           将 Vaswani 等人的经典论文、Harvard NLP 逐行 PyTorch 代码批注，以及 pi-tau 的架构动机与数学推导融为一体；全面适配现代 PyTorch 2.x 与 Google Colab 环境。
@@ -84,15 +91,15 @@
 
         <div class="hero-actions">
           <a class="btn btn-colab btn-lg" href="{{COLAB_URL}}" target="_blank" rel="noopener noreferrer">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4.54 9.46a4.95 4.95 0 0 1 7 0l1.41 1.41-1.77 1.77-1.41-1.41a2.45 2.45 0 1 0 0 3.46l1.41-1.41 1.77 1.77-1.41 1.41a4.95 4.95 0 0 1-7-7Z" fill="#FED7AA"/>
-              <path d="M19.46 9.46a4.95 4.95 0 0 0-7 0l-1.41 1.41 1.77 1.77 1.41-1.41a2.45 2.45 0 1 1 0 3.46l-1.41-1.41-1.77 1.77 1.41 1.41a4.95 4.95 0 0 0 7-7Z" fill="#FFFFFF"/>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4.54 9.46a4.95 4.95 0 0 1 7 0l1.41 1.41-1.77 1.77-1.41-1.41a2.45 2.45 0 1 0 0 3.46l1.41-1.41 1.77 1.77-1.41 1.41a4.95 4.95 0 0 1-7-7Z" fill="currentColor" opacity="0.72"/>
+              <path d="M19.46 9.46a4.95 4.95 0 0 0-7 0l-1.41 1.41 1.77 1.77 1.41-1.41a2.45 2.45 0 1 1 0 3.46l-1.41-1.41-1.77 1.77 1.41 1.41a4.95 4.95 0 0 0 7-7Z" fill="currentColor"/>
             </svg>
             <span>在 Google Colab 中打开</span>
           </a>
 
           <a class="btn btn-github btn-lg" href="{{GITHUB_URL}}" target="_blank" rel="noopener noreferrer">
-            <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
             </svg>
             <span>GitHub 仓库</span>
@@ -103,11 +110,9 @@
           </a>
         </div>
 
-        <div class="reading-legend" aria-label="排版体例说明">
-          <span class="legend-item"><span class="legend-swatch swatch-paper"></span>正文：Vaswani 等人原论文译文</span>
-          <span class="legend-item"><span class="legend-swatch swatch-annot"></span>蓝线引用块：Harvard NLP 代码批注</span>
-          <span class="legend-item"><span class="legend-swatch swatch-deepdive"></span>琥珀卡片：pi-tau 深入解析</span>
-        </div>
+        <p class="editorial-note">
+          体例说明：正文为 Vaswani 等人原论文译文（宋体）；左侧细线夹注为 Harvard NLP 代码批注（楷体）；「<span class="editorial-mark">§</span> 深入解析」专题栏融合自 pi-tau 的数学推导与架构拆解。
+        </p>
       </header>
 
       <article class="notebook-body">
@@ -131,7 +136,7 @@
   </div>
 
   <button type="button" class="back-to-top" id="backToTop" aria-label="回到顶部" title="回到顶部">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <polyline points="18 15 12 9 6 15"></polyline>
     </svg>
   </button>
@@ -157,15 +162,21 @@
         });
       }
 
-      // 2. Mount all interactive Vega-Lite / Altair charts
+      // 2. Mount all interactive Vega-Lite / Altair charts harmoniously on #fffff8 ivory paper
       function renderAllCharts() {
         if (typeof vegaEmbed === "undefined") return;
+        var serifStack = '"et-book", "EB Garamond", Georgia, "Noto Serif SC", serif';
         document.querySelectorAll(".vegalite-chart[data-spec-id]").forEach(function (container) {
           var specId = container.getAttribute("data-spec-id");
           var specEl = document.getElementById(specId);
           if (!specEl) return;
           try {
             var spec = JSON.parse(specEl.textContent);
+            if (!spec.background) {
+              spec.background = "transparent";
+            }
+            spec.config = spec.config || {};
+            spec.config.font = spec.config.font || serifStack;
             vegaEmbed(container, spec, {
               mode: "vega-lite",
               renderer: "canvas",
@@ -205,7 +216,7 @@
       }
 
       function showCopied(btn) {
-        var orig = btn.getAttribute("data-label") || "复制代码";
+        var orig = btn.getAttribute("data-label") || "复制";
         btn.textContent = "已复制";
         btn.classList.add("copied");
         setTimeout(function () {
@@ -214,14 +225,13 @@
         }, 1600);
       }
 
-      // 4. Mobile TOC Drawer + Scrollspy + Reading Progress + Back to Top
+      // 4. Mobile TOC Drawer + Scrollspy + Back to Top
       function initNavigation() {
         var sidebar = document.getElementById("tocSidebar");
         var backdrop = document.getElementById("tocBackdrop");
         var toggleBtn = document.getElementById("tocToggleBtn");
         var closeBtn = document.getElementById("tocCloseBtn");
         var tocNav = document.getElementById("tocNav");
-        var progressEl = document.getElementById("readingProgress");
         var backToTop = document.getElementById("backToTop");
 
         function openDrawer() {
@@ -264,11 +274,6 @@
         var activeLink = null;
         function onScroll() {
           var scrollTop = window.scrollY || document.documentElement.scrollTop;
-          var docHeight = document.documentElement.scrollHeight - window.innerHeight;
-          if (progressEl && docHeight > 0) {
-            var pct = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
-            progressEl.style.width = pct.toFixed(2) + "%";
-          }
           if (backToTop) {
             if (scrollTop > 500) backToTop.classList.add("visible");
             else backToTop.classList.remove("visible");
