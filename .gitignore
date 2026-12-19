@@ -1,6 +1,11 @@
-*.ipynb
-.ipynb_checkpoints
-.data
+.ipynb_checkpoints/
+the_annotated_transformer.ipynb
+the_annotated_transformer.md
+.venv/
+.data/
 *.pt
-__pycache__
-wandb
+build_parts/
+__pycache__/
+.claude/
+.cursor/
+wandb/

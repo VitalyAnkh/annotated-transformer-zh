@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{PAGE_TITLE}}</title>
+  <meta name="description" content="The Annotated Transformer 中文融合版：逐行实现 Attention Is All You Need，融合 Harvard NLP 代码批注与 pi-tau 数学推导，适配现代 PyTorch 2.x 与 Google Colab。" />
+  <link rel="canonical" href="https://transformer.vitalyr.com/" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e293b'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='bold' fill='%23f97316' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E" />
+  <meta property="og:title" content="{{PAGE_TITLE}}" />
+  <meta property="og:description" content="逐行实现 Attention Is All You Need，融合 Harvard NLP 批注与 pi-tau 深度推导，支持在 Google Colab 中一键运行。" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://transformer.vitalyr.com/" />
+
+  <!-- KaTeX Math Styles -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+
+  <style>
+{{STYLE_CSS}}
+  </style>
+</head>
+<body id="top">
+  <!-- Sticky Top Navigation Bar -->
+  <header class="site-navbar">
+    <div class="navbar-inner">
+      <div class="navbar-left">
+        <button type="button" class="toc-toggle-btn" id="tocToggleBtn" aria-label="打开章节目录" aria-expanded="false" aria-controls="tocSidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="15" y2="12"></line>
+            <line x1="3" y1="18" x2="18" y2="18"></line>
+          </svg>
+          <span>目录</span>
+        </button>
+        <a href="#top" class="brand-link">
+          <span class="brand-title">The Annotated Transformer</span>
+          <span class="brand-badge">中文融合版</span>
+        </a>
+      </div>
+
+      <div class="navbar-actions">
+        <a class="btn btn-github" href="{{GITHUB_URL}}" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+          </svg>
+          <span class="navbar-github-text">GitHub 仓库</span>
+        </a>
+
+        <a class="btn btn-colab" href="{{COLAB_URL}}" target="_blank" rel="noopener noreferrer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4.54 9.46a4.95 4.95 0 0 1 7 0l1.41 1.41-1.77 1.77-1.41-1.41a2.45 2.45 0 1 0 0 3.46l1.41-1.41 1.77 1.77-1.41 1.41a4.95 4.95 0 0 1-7-7Z" fill="#FDBA74"/>
+            <path d="M19.46 9.46a4.95 4.95 0 0 0-7 0l-1.41 1.41 1.77 1.77 1.41-1.41a2.45 2.45 0 1 1 0 3.46l-1.41-1.41-1.77 1.77 1.41 1.41a4.95 4.95 0 0 0 7-7Z" fill="#FFFFFF"/>
+          </svg>
+          <span>在 Google Colab 中打开</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="reading-progress" id="readingProgress" aria-hidden="true"></div>
+  <div class="toc-backdrop" id="tocBackdrop" aria-hidden="true"></div>
+
+  <!-- Main Two-Column Shell -->
+  <div class="page-shell">
+    <!-- Sticky / Drawer Table of Contents -->
+    <aside class="toc-sidebar" id="tocSidebar" aria-label="章节目录">
+      <div class="toc-header">
+        <h2 class="toc-title">章节目录</h2>
+        <button type="button" class="toc-close-btn" id="tocCloseBtn" aria-label="关闭章节目录">&times;</button>
+      </div>
+      <nav class="toc-nav" id="tocNav">
+{{TOC_HTML}}
+      </nav>
+    </aside>
+
+    <!-- Article Content -->
+    <main class="article-main">
+      <header class="article-hero">
+        <div class="hero-eyebrow">Attention Is All You Need · 逐行代码实现与深度推导</div>
+        <h1 class="hero-title">{{HERO_TITLE}}</h1>
+        <p class="hero-subtitle">
+          将 Vaswani 等人的经典论文、Harvard NLP 逐行 PyTorch 代码批注，以及 pi-tau 的架构动机与数学推导融为一体；全面适配现代 PyTorch 2.x 与 Google Colab 环境。
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-colab btn-lg" href="{{COLAB_URL}}" target="_blank" rel="noopener noreferrer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4.54 9.46a4.95 4.95 0 0 1 7 0l1.41 1.41-1.77 1.77-1.41-1.41a2.45 2.45 0 1 0 0 3.46l1.41-1.41 1.77 1.77-1.41 1.41a4.95 4.95 0 0 1-7-7Z" fill="#FED7AA"/>
+              <path d="M19.46 9.46a4.95 4.95 0 0 0-7 0l-1.41 1.41 1.77 1.77 1.41-1.41a2.45 2.45 0 1 1 0 3.46l-1.41-1.41-1.77 1.77 1.41 1.41a4.95 4.95 0 0 0 7-7Z" fill="#FFFFFF"/>
+            </svg>
+            <span>在 Google Colab 中打开</span>
+          </a>
+
+          <a class="btn btn-github btn-lg" href="{{GITHUB_URL}}" target="_blank" rel="noopener noreferrer">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+            </svg>
+            <span>GitHub 仓库</span>
+          </a>
+
+          <a class="btn btn-subtle btn-lg" href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener noreferrer">
+            <span>原论文 (arXiv:1706.03762)</span>
+          </a>
+        </div>
+
+        <div class="reading-legend" aria-label="排版体例说明">
+          <span class="legend-item"><span class="legend-swatch swatch-paper"></span>正文：Vaswani 等人原论文译文</span>
+          <span class="legend-item"><span class="legend-swatch swatch-annot"></span>蓝线引用块：Harvard NLP 代码批注</span>
+          <span class="legend-item"><span class="legend-swatch swatch-deepdive"></span>琥珀卡片：pi-tau 深入解析</span>
+        </div>
+      </header>
+
+      <article class="notebook-body">
+{{NOTEBOOK_HTML}}
+      </article>
+
+      <footer class="article-footer">
+        <div>
+          基于 <a href="https://nlp.seas.harvard.edu/annotated-transformer/" target="_blank" rel="noopener noreferrer">Harvard NLP《The Annotated Transformer》</a>
+          与 <a href="https://pi-tau.github.io/posts/transformer/" target="_blank" rel="noopener noreferrer">pi-tau《An Even More Annotated Transformer》</a> 翻译融合，采用 MIT 许可证开源。
+        </div>
+        <div>
+          <a href="{{COLAB_URL}}" target="_blank" rel="noopener noreferrer">Google Colab</a>
+          &nbsp;·&nbsp;
+          <a href="{{GITHUB_URL}}" target="_blank" rel="noopener noreferrer">GitHub</a>
+          &nbsp;·&nbsp;
+          <a href="#top">回到顶部 ↑</a>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <button type="button" class="back-to-top" id="backToTop" aria-label="回到顶部" title="回到顶部">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+  </button>
+
+  <!-- KaTeX & Vega-Lite Runtime -->
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega@6" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@6" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@7" crossorigin="anonymous"></script>
+
+  <script>
+    (function () {
+      // 1. Render all protected KaTeX math formulas
+      function renderAllMath() {
+        if (typeof katex === "undefined") return;
+        document.querySelectorAll(".math-display").forEach(function (el) {
+          var tex = el.textContent || "";
+          katex.render(tex, el, { displayMode: true, throwOnError: false, strict: false });
+        });
+        document.querySelectorAll(".math-inline").forEach(function (el) {
+          var tex = el.textContent || "";
+          katex.render(tex, el, { displayMode: false, throwOnError: false, strict: false });
+        });
+      }
+
+      // 2. Mount all interactive Vega-Lite / Altair charts
+      function renderAllCharts() {
+        if (typeof vegaEmbed === "undefined") return;
+        document.querySelectorAll(".vegalite-chart[data-spec-id]").forEach(function (container) {
+          var specId = container.getAttribute("data-spec-id");
+          var specEl = document.getElementById(specId);
+          if (!specEl) return;
+          try {
+            var spec = JSON.parse(specEl.textContent);
+            vegaEmbed(container, spec, {
+              mode: "vega-lite",
+              renderer: "canvas",
+              actions: { export: true, source: false, compiled: false, editor: false }
+            }).catch(function (err) {
+              console.error("Vega-Embed error for " + specId + ":", err);
+            });
+          } catch (e) {
+            console.error("Failed to parse Vega-Lite spec " + specId + ":", e);
+          }
+        });
+      }
+
+      // 3. Copy code button handler
+      function initCodeCopy() {
+        document.querySelectorAll(".copy-code-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var group = btn.closest(".code-cell-group");
+            var codeEl = group ? group.querySelector(".code-pre code") : null;
+            if (!codeEl) return;
+            var text = codeEl.innerText || codeEl.textContent || "";
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(function () {
+                showCopied(btn);
+              });
+            } else {
+              var ta = document.createElement("textarea");
+              ta.value = text;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              document.body.removeChild(ta);
+              showCopied(btn);
+            }
+          });
+        });
+      }
+
+      function showCopied(btn) {
+        var orig = btn.getAttribute("data-label") || "复制代码";
+        btn.textContent = "已复制";
+        btn.classList.add("copied");
+        setTimeout(function () {
+          btn.textContent = orig;
+          btn.classList.remove("copied");
+        }, 1600);
+      }
+
+      // 4. Mobile TOC Drawer + Scrollspy + Reading Progress + Back to Top
+      function initNavigation() {
+        var sidebar = document.getElementById("tocSidebar");
+        var backdrop = document.getElementById("tocBackdrop");
+        var toggleBtn = document.getElementById("tocToggleBtn");
+        var closeBtn = document.getElementById("tocCloseBtn");
+        var tocNav = document.getElementById("tocNav");
+        var progressEl = document.getElementById("readingProgress");
+        var backToTop = document.getElementById("backToTop");
+
+        function openDrawer() {
+          if (!sidebar) return;
+          sidebar.classList.add("open");
+          if (backdrop) backdrop.classList.add("open");
+          if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "true");
+        }
+
+        function closeDrawer() {
+          if (!sidebar) return;
+          sidebar.classList.remove("open");
+          if (backdrop) backdrop.classList.remove("open");
+          if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "false");
+        }
+
+        if (toggleBtn) toggleBtn.addEventListener("click", openDrawer);
+        if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+        if (backdrop) backdrop.addEventListener("click", closeDrawer);
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") closeDrawer();
+        });
+
+        var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".toc-link"));
+        tocLinks.forEach(function (link) {
+          link.addEventListener("click", function () {
+            if (window.innerWidth < 1080) closeDrawer();
+          });
+        });
+
+        var headings = [];
+        tocLinks.forEach(function (link) {
+          var href = link.getAttribute("href") || "";
+          if (href.charAt(0) === "#") {
+            var target = document.getElementById(decodeURIComponent(href.slice(1)));
+            if (target) headings.push({ el: target, link: link });
+          }
+        });
+
+        var activeLink = null;
+        function onScroll() {
+          var scrollTop = window.scrollY || document.documentElement.scrollTop;
+          var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+          if (progressEl && docHeight > 0) {
+            var pct = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
+            progressEl.style.width = pct.toFixed(2) + "%";
+          }
+          if (backToTop) {
+            if (scrollTop > 500) backToTop.classList.add("visible");
+            else backToTop.classList.remove("visible");
+          }
+          if (!headings.length) return;
+          var offset = scrollTop + 110;
+          var current = headings[0];
+          for (var i = 0; i < headings.length; i++) {
+            if (headings[i].el.offsetTop <= offset) {
+              current = headings[i];
+            } else {
+              break;
+            }
+          }
+          if (current && current.link !== activeLink) {
+            if (activeLink) activeLink.classList.remove("active");
+            current.link.classList.add("active");
+            activeLink = current.link;
+            if (tocNav && window.innerWidth >= 1080) {
+              var navRect = tocNav.getBoundingClientRect();
+              var linkRect = activeLink.getBoundingClientRect();
+              if (linkRect.top < navRect.top + 24 || linkRect.bottom > navRect.bottom - 24) {
+                activeLink.scrollIntoView({ block: "nearest" });
+              }
+            }
+          }
+        }
+
+        if (backToTop) {
+          backToTop.addEventListener("click", function () {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        }
+
+        window.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        renderAllMath();
+        renderAllCharts();
+        initCodeCopy();
+        initNavigation();
+      });
+    })();
+  </script>
+</body>
+</html>

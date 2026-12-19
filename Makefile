@@ -1,40 +1,35 @@
-notebook: the_annotated_transformer.py
-	jupytext --to ipynb the_annotated_transformer.py
+PYTHON ?= $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
+JUPYTEXT ?= $(shell if [ -x .venv/bin/jupytext ]; then echo .venv/bin/jupytext; else echo jupytext; fi)
+FLAKE8 ?= $(shell if [ -x .venv/bin/flake8 ]; then echo .venv/bin/flake8; else echo flake8; fi)
+BLACK ?= $(shell if [ -x .venv/bin/black ]; then echo .venv/bin/black; else echo black; fi)
 
-py: the_annotated_transformer.ipynb
-	jupytext --to py:percent the_annotated_transformer.ipynb
+SRC := the_annotated_transformer.py
+NOTEBOOK := AnnotatedTransformer.ipynb
+SITE_HTML := docs/index.html
 
-the_annotated_transformer.ipynb: the_annotated_transformer.py
-	jupytext --to ipynb the_annotated_transformer.py
+.PHONY: notebook execute site flake black setup clean
 
-execute: the_annotated_transformer.py
-	jupytext --execute --to ipynb the_annotated_transformer.py
+notebook: $(SRC)
+	$(JUPYTEXT) --to ipynb --output $(NOTEBOOK) $(SRC)
+	$(PYTHON) web_template/build_site.py --notebook $(NOTEBOOK) --only-prepare-colab-nb
 
-html: the_annotated_transformer.ipynb
-	jupytext --execute --to ipynb the_annotated_transformer.py
-	jupyter nbconvert --to html the_annotated_transformer.ipynb
+execute: $(SRC)
+	$(JUPYTEXT) --execute --to ipynb --output $(NOTEBOOK) $(SRC)
+	$(PYTHON) web_template/build_site.py --notebook $(NOTEBOOK) --only-prepare-colab-nb
 
-the_annotated_transformer.md: the_annotated_transformer.ipynb
-	jupyter nbconvert --to markdown  --execute the_annotated_transformer.ipynb
+site: $(NOTEBOOK)
+	$(PYTHON) web_template/build_site.py --notebook $(NOTEBOOK) --output $(SITE_HTML)
 
-blog: the_annotated_transformer.md
-	pandoc docs/header-includes.yaml the_annotated_transformer.md  --katex=/usr/local/lib/node_modules/katex/dist/ --output=docs/index.html --to=html5 --css=docs/github.min.css --css=docs/tufte.css --no-highlight --self-contained --metadata pagetitle="The Annotated Transformer" --resource-path=/home/srush/Projects/annotated-transformer/ --indented-code-classes=nohighlight
+flake:
+	$(FLAKE8) --show-source $(SRC)
 
+black:
+	$(BLACK) --line-length 79 $(SRC)
 
+setup:
+	$(PYTHON) -m pip install -r requirements.txt
+	$(PYTHON) -m spacy download de_core_news_sm
+	$(PYTHON) -m spacy download en_core_web_sm
 
-flake: the_annotated_transformer.ipynb
-	flake8 --show-source the_annotated_transformer.py
-
-black: the_annotated_transformer.ipynb
-	black --line-length 79 the_annotated_transformer.py
-
-clean: 
-	rm -f the_annotated_transformer.ipynb
-
-# see README.md - IWSLT needs to be downloaded manually to obtain 2016-01.tgz
-move-dataset:
-	mkdir -p ~/.torchtext/cache/IWSLT2016
-	cp 2016-01.tgz ~/.torchtext/cache/IWSLT2016/.
-
-setup: move-dataset
-	pip install -r requirements.txt
+clean:
+	rm -f the_annotated_transformer.ipynb the_annotated_transformer.md
